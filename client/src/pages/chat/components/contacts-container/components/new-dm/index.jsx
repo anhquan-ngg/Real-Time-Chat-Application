@@ -1,151 +1,95 @@
-import {
-    Tooltip,
-    TooltipContent,
-    TooltipProvider,
-    TooltipTrigger,
-} from "@/components/ui/tooltip";
-import {FaPlus} from "react-icons/fa";
-import {useState} from "react";
-import {
-    Dialog,
-    DialogContent,
-    DialogDescription,
-    DialogHeader,
-    DialogTitle,
-} from "@/components/ui/dialog"
-import {Input} from "@/components/ui/input";
-import Lottie from "react-lottie";
-import {animationDefaultOptions, getColor} from "@/lib/utils.js";
-import {apiClient} from "@/lib/api-client.js";
-import {HOST, SEARCH_CONTACT_ROUTES} from "@/utils/constants.js";
-import {ScrollArea} from "@/components/ui/scroll-area.jsx";
-import {Avatar, AvatarImage} from "@/components/ui/avatar.jsx";
-import {useAppStore} from "@/store/index.js";
+import { useEffect, useRef, useState } from "react";
+import { ArrowUpRight, Search } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { apiClient } from "@/lib/api-client";
+import { useI18n } from "@/lib/i18n.jsx";
+import { useAppStore } from "@/store";
+import { SEARCH_CONTACT_ROUTES } from "@/utils/constants";
+import PersonAvatar from "../person-avatar.jsx";
 
-
-const NewDM = () => {
-    const {setSelectedChatType, setSelectedChatData} = useAppStore();
-    const [openNewContactModal, setOpenNewContactModal] = useState(false);
-    const [searchedContacts, setSearchedContacts] = useState([]);
-
-    const searchContact = async (searchTerm) => {
-        try {
-            if (searchTerm.length > 0){
-                const response = await apiClient.post(
-                    SEARCH_CONTACT_ROUTES,
-                    {searchTerm},
-                    {withCredentials: true}
-                );
-
-                if (response.status === 200 && response.data.contacts){
-                    setSearchedContacts(response.data.contacts);
-                }
-            } else {
-                setSearchedContacts([]);
-            }
-        } catch (error){
-            console.log({error});
+// eslint-disable-next-line react/prop-types
+export default function NewDM({ onComplete }) {
+    const { t } = useI18n();
+    const inputRef = useRef(null);
+    const [query, setQuery] = useState("");
+    const [result, setResult] = useState(null);
+    const searchTerm = query.trim();
+    const currentResult = result?.term === searchTerm ? result : null;
+    const selectContact = (contact) => {
+        const { selectedChatType, selectedChatData, setSelectedChatType, setSelectedChatData, setSelectedChatMessages } = useAppStore.getState();
+        if (selectedChatType !== "contact" || selectedChatData?._id !== contact._id) {
+            setSelectedChatMessages([]);
+            setSelectedChatData(contact);
+            setSelectedChatType("contact");
         }
-    }
-
-    const selectNewContact = (contact) => {
-        setOpenNewContactModal(false);
-        setSelectedChatType("contact");
-        setSelectedChatData(contact);
-        setSearchedContacts([]);
+        onComplete();
     };
-    return (
-        <>
-            <TooltipProvider>
-                <Tooltip>
-                    <TooltipTrigger>
-                        <FaPlus
-                            className="text-neutral-400 font-light text-opacity-90
-                            hover:text-neutral-100 cursor-pointer transition-all duration-300"
-                            onClick={() => setOpenNewContactModal(true)}
-                        />
-                    </TooltipTrigger>
-                    <TooltipContent className="bg-[#1c1b1e] border-none mb-2 p-3 text-white">
-                        Select New Contact
-                    </TooltipContent>
-                </Tooltip>
-            </TooltipProvider>
-            <Dialog open={openNewContactModal} onOpenChange={setOpenNewContactModal}>
-                <DialogContent className="bg-[#181920] border-none text-white w-[400px] h-[400px] flex flex-col">
-                    <DialogHeader>
-                        <DialogTitle>Please select a contact</DialogTitle>
-                        <DialogDescription></DialogDescription>
-                    </DialogHeader>
-                    <div>
-                        <Input
-                            placeholder="Search Contacts"
-                            className="rounded-lg p-6 bg-[#2c2e3b] border-none"
-                            onChange={e => searchContact(e.target.value)}
-                        />
-                    </div>
-                    {
-                        searchedContacts.length > 0 &&
-                            <ScrollArea className="h-[250px]">
-                                <div className="flex flex-col gap-5">
-                                    {searchedContacts.map((contact) =>(
-                                        <div
-                                            key={contact._id}
-                                            className="flex gap-3 items-center cursor-pointer"
-                                            onClick={() => selectNewContact(contact)}
-                                        >
-                                            <div className="w-12 h-12 relative">
-                                                <Avatar className="h-12 w-12 rounded-full overflow-hidden">
-                                                    {contact.image ? (
-                                                        <AvatarImage
-                                                            src={`${HOST}/${contact.image}`}
-                                                            alt="profile"
-                                                            className="object-cover w-full h-full bg-black rounded-full"
-                                                        />
-                                                    ) : (
-                                                        <div
-                                                            className={`uppercase h-12 w-12 text-lg border-[1px] flex items-center justify-center rounded-full ${getColor(
-                                                                contact.color
-                                                            )}`}
-                                                        >
-                                                            {contact.firstName
-                                                                ? contact.firstName.split("").shift()
-                                                                : contact.email.split("").shift()}
-                                                        </div>
-                                                    )}
-                                                </Avatar>
-                                            </div>
-                                            <div className="flex flex-col">
-                                                <span>{contact.firstName && contact.lastName ? `${contact.firstName} ${contact.lastName}` : contact.email}</span>
-                                                <span className="text-xs">{contact.email}</span>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </ScrollArea>}
-                    {
-                        searchedContacts.length <= 0 && (
-                            <div
-                                className="flex-1 md:flex mt-5 md:mt-0 flex-col justify-center items-center transition-all duration-1000">
-                                <Lottie
-                                    isClickToPauseDisabled={true}
-                                    height={100}
-                                    width={100}
-                                    options={animationDefaultOptions}
-                                />
-                                <div
-                                    className="text-opacity-80 text-white flex flex-col gap-5 items-center mt-10 lg:text-2xl text-xl transition-all duration-300 text-center">
-                                    <h3 className="poppins-medium">
-                                        Hi<span className="text-purple-500">!</span> Search new
-                                        <span className="text-purple-500"> Contact </span>
-                                    </h3>
-                                </div>
-                            </div>
-                        )
-                    }
-                </DialogContent>
-            </Dialog>
 
-        </>
+    useEffect(() => {
+        inputRef.current?.focus();
+    }, []);
+
+    useEffect(() => {
+        if (!searchTerm) return;
+        const controller = new AbortController();
+        const timer = setTimeout(async () => {
+            try {
+                const { data } = await apiClient.post(SEARCH_CONTACT_ROUTES, { searchTerm }, {
+                    withCredentials: true,
+                    signal: controller.signal,
+                });
+                if (!controller.signal.aborted) setResult({ term: searchTerm, contacts: data.contacts || [] });
+            } catch {
+                if (!controller.signal.aborted) setResult({ term: searchTerm, error: true });
+            }
+        }, 220);
+        return () => {
+            clearTimeout(timer);
+            controller.abort();
+        };
+    }, [searchTerm]);
+
+    return (
+        <div className="space-y-3">
+            <div className="relative">
+                <Search aria-hidden="true" className="pointer-events-none absolute left-4 top-1/2 size-4 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                    ref={inputRef}
+                    value={query}
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        if (event.target.value.trim() !== searchTerm) setResult(null);
+                    }}
+                    aria-label={t("contacts.search")}
+                    placeholder={t("contacts.search")}
+                    type="search"
+                    className="h-12 rounded-2xl bg-background pl-11 text-base sm:text-sm"
+                />
+            </div>
+            {!currentResult?.contacts?.length && (
+                <p role="status" className="rounded-2xl bg-muted px-4 py-5 text-center text-sm text-muted-foreground">
+                    {t(!searchTerm ? "contacts.searchHint" : !currentResult ? "contacts.searching" : currentResult.error ? "contacts.searchError" : "contacts.noResults")}
+                </p>
+            )}
+            {currentResult?.contacts?.length > 0 && (
+                <ul className="max-h-[min(42dvh,18rem)] overflow-y-auto overscroll-contain pr-1">
+                    {currentResult.contacts.map((contact) => {
+                        const name = [contact.firstName, contact.lastName].filter(Boolean).join(" ");
+                        return (
+                            <li key={contact._id}>
+                                <button type="button" className="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring" onClick={() => selectContact(contact)}>
+                                    <PersonAvatar person={contact} className="size-10" />
+                                    <span className="min-w-0 flex-1">
+                                        <span className="block truncate text-sm font-semibold">{name || contact.email}</span>
+                                        {name && <span className="mt-0.5 block truncate text-xs text-muted-foreground">{contact.email}</span>}
+                                    </span>
+                                    <ArrowUpRight aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+                                </button>
+                            </li>
+                        );
+                    })}
+                </ul>
+            )}
+        </div>
     );
-};
-export default NewDM;
+}
