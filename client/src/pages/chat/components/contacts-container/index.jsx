@@ -57,7 +57,7 @@ export default function ContactsContainer() {
         setStatus(initialStatus);
         setAttempt((count) => count + 1);
     };
-    const recents = status.contacts === "ready" ? directMessagesContacts.slice(0, 6) : [];
+    const recents = directMessagesContacts.slice(0, 6);
     const actionTitle = action === "message" ? "sidebar.newMessage" : action === "channel" ? "channel.create" : "sidebar.newConversation";
     const actionDescription = action === "message" ? "sidebar.newMessageDetail" : action === "channel" ? "channel.createDetail" : "sidebar.newConversationDetail";
 
@@ -97,7 +97,8 @@ export default function ContactsContainer() {
                         <h2 id="sidebar-dm-heading" className="zen-eyebrow text-muted-foreground">{t("sidebar.direct")}</h2>
                         <button type="button" aria-label={t("sidebar.newMessage")} aria-haspopup="dialog" className="zen-icon shrink-0 text-muted-foreground hover:bg-muted" onClick={(event) => openAction(event, "message")}><Plus aria-hidden="true" size={17} /></button>
                     </div>
-                    {status.contacts === "ready" && directMessagesContacts.length > 0 ? <ContactList contacts={directMessagesContacts} /> : (
+                    {directMessagesContacts.length > 0 && <ContactList contacts={directMessagesContacts} />}
+                    {(directMessagesContacts.length === 0 || status.contacts === "error") && (
                         <ListState status={status.contacts} emptyKey="sidebar.noDirect" onRetry={retry} />
                     )}
                 </section>
@@ -106,7 +107,8 @@ export default function ContactsContainer() {
                         <h2 id="sidebar-channel-heading" className="zen-eyebrow text-muted-foreground">{t("sidebar.channels")}</h2>
                         <button type="button" aria-label={t("channel.create")} aria-haspopup="dialog" className="zen-icon shrink-0 text-muted-foreground hover:bg-muted" onClick={(event) => openAction(event, "channel")}><Plus aria-hidden="true" size={17} /></button>
                     </div>
-                    {status.channels === "ready" && channels.length > 0 ? <ContactList contacts={channels} isChannel /> : (
+                    {channels.length > 0 && <ContactList contacts={channels} isChannel />}
+                    {(channels.length === 0 || status.channels === "error") && (
                         <ListState status={status.channels} emptyKey="sidebar.noChannels" onRetry={retry} />
                     )}
                 </section>

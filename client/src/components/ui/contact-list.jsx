@@ -41,7 +41,7 @@ export default function ContactList({ contacts, isChannel = false }) {
             if (store.userInfo?.id !== userId) return;
             store.setChannels(store.channels.filter((channel) => channel._id !== id));
             if (store.selectedChatData?._id === id && store.selectedChatType === "channel") store.closeChat();
-            setDeleteTarget(null);
+            setDeleteTarget((target) => target?._id === id ? null : target);
         } catch {
             toast.error(t("channel.deleteError"));
         } finally {

@@ -29,7 +29,7 @@ const Auth = () => {
         if (pending) return;
         const signup = mode === 'signup';
         if (!email.trim()) return setErrorKey('auth.emailRequired');
-        if (event.currentTarget.elements.email.validity.typeMismatch) return setErrorKey('auth.emailInvalid');
+        if (signup && event.currentTarget.elements.email.validity.typeMismatch) return setErrorKey('auth.emailInvalid');
         if (!password) return setErrorKey('auth.passwordRequired');
         if (signup && password !== confirmPassword) return setErrorKey('auth.passwordMismatch');
 
