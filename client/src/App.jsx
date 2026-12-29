@@ -1,6 +1,6 @@
-import React from 'react';
 import {useState} from 'react';
-import {Button} from "./components/ui/button";
+import {LoaderCircle} from 'lucide-react';
+import {useI18n} from '@/lib/i18n.jsx';
 import {BrowserRouter, Routes, Route, Navigate} from 'react-router-dom';
 import Auth from "./pages/auth";
 import Chat from './pages/chat';
@@ -25,6 +25,7 @@ const AuthRoute = ({children}) => {
 const App = () => {
     const {userInfo, setUserInfo} = useAppStore();
     const [loading, setLoading] = useState(true);
+    const { t } = useI18n();
  
     useEffect(() => {
         const getUserData = async () => {
@@ -37,9 +38,7 @@ const App = () => {
                 } else {
                     setUserInfo(undefined);
                 }
-                console.log({response});
-            } 
-            catch(error){
+            } catch {
                 setUserInfo(undefined);
             } finally {
                 setLoading(false);
@@ -53,7 +52,7 @@ const App = () => {
     }, [userInfo, setUserInfo]);
 
     if (loading){
-        return <div>Loading...</div>;
+        return <div role="status" className="flex min-h-dvh items-center justify-center gap-3 text-sm text-muted-foreground"><LoaderCircle className="size-5 animate-spin text-link" aria-hidden="true" />{t('common.loading')}</div>;
     }
 
     return (

@@ -1,7 +1,10 @@
 import User from '../models/UserModel.js';
 import jwt from 'jsonwebtoken';
 import {compare} from 'bcrypt';
-import {renameSync, unlinkSync, existsSync} from "fs";
+import {unlinkSync, existsSync} from "fs";
+import {rename, unlink} from "node:fs/promises";
+import {randomUUID} from "node:crypto";
+import {extname} from "node:path";
 
 const maxAge = 3 * 24 * 60 * 60 * 1000;
 
@@ -128,25 +131,42 @@ export const updateProfile = async (req, res, next) => {
     }
 }
 
+const profileImageDirectory = "uploads/profiles/";
+
+const cleanProfileImage = async (image) => {
+    if (typeof image !== "string" || !image.startsWith(profileImageDirectory)) return;
+    const name = image.slice(profileImageDirectory.length);
+    if (!name || name === "." || name === ".." || /[/\\:\x00-\x1f]/.test(name)) return;
+    try {
+        await unlink(image);
+    } catch (error) {
+        if (error.code !== "ENOENT") console.warn("Profile image cleanup failed", error.code);
+    }
+};
+
 export const addProfileImage = async (req, res, next) => {
     try {
         if (!req.file) {
             return res.status(400).send("File is required");
         }
 
-        const date = Date.now();
-        let fileName = "uploads/profiles/" + date + req.file.originalname;
-        renameSync(req.file.path, fileName);
+        const extension = extname(req.file.originalname);
+        const fileName = profileImageDirectory + randomUUID() + (/^\.[a-z0-9]{1,10}$/i.test(extension) ? extension : "");
+        await rename(req.file.path, fileName);
 
-        const updatedUser = await User.findByIdAndUpdate(
+        // The atomic update returns the exact image it replaced, even with concurrent uploads.
+        const previousUser = await User.findByIdAndUpdate(
             req.userId,
-            {image: fileName},
-            {new: true, runValidators: true},
+            {$set: {image: fileName}},
+            {new: false, runValidators: true},
         );
+        if (!previousUser) {
+            await cleanProfileImage(fileName);
+            return res.status(404).send("User not found");
+        }
 
-        return res.status(200).json({
-            image: updatedUser.image,
-        });
+        await cleanProfileImage(previousUser.image);
+        return res.status(200).json({image: fileName});
     } catch (error) {
         console.log({error});
         return res.status(500).send("Internal Server Error");

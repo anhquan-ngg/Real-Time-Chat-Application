@@ -1,67 +1,35 @@
-import {RiCloseFill} from 'react-icons/ri';
-import {useAppStore} from "@/store/index.js";
-import {Avatar, AvatarImage} from "@/components/ui/avatar.jsx";
-import {HOST} from "@/utils/constants.js";
-import {getColor} from "@/lib/utils.js";
+import { ArrowLeft, Hash, X } from 'lucide-react';
+import { useAppStore } from '@/store';
+import { useI18n } from '@/lib/i18n.jsx';
+import PersonAvatar from '../../contacts-container/components/person-avatar.jsx';
+import ProfileInfo from '../../contacts-container/components/profile-info';
 
-const ChatHeader = () => {
-  const {closeChat, selectedChatData, selectedChatType} = useAppStore();
+export default function ChatHeader() {
+  const { closeChat, selectedChatData: chat, selectedChatType } = useAppStore();
+  const { t } = useI18n();
+  const isChannel = selectedChatType === 'channel';
+  const title = isChannel ? chat.name : [chat.firstName, chat.lastName].filter(Boolean).join(' ') || chat.email;
 
   return (
-    <div className="h-[10vh] border-b-2 border-[#2f303b] flex items-center justify-between px-20">
-      <div className="flex gap-5 items-center w-full justify-between">
-            {
-              selectedChatType === "contact"
-                  ?
-                  (<div className="flex gap-3 items-center justify-center">
-                      <div className="w-12 h-12 relative">
-                        <Avatar className="h-12 w-12 rounded-full overflow-hidden">
-                          {selectedChatData.image ? (
-                              <AvatarImage
-                                  src={`${HOST}/${selectedChatData.image}`}
-                                  alt="profile"
-                                  className="object-cover w-full h-full bg-black"
-                              />
-                          ) : (
-                              <div
-                                  className={`uppercase h-12 w-12 text-lg border-[1px] flex items-center justify-center rounded-full ${getColor(
-                                      selectedChatData.color
-                                  )}`}
-                              >
-                                {selectedChatData.firstName
-                                    ? selectedChatData.firstName.split("").shift()
-                                    : selectedChatData.email.split("").shift()}
-                              </div>
-                          )}
-                        </Avatar>
-                      </div>
-                      <div>
-                        {selectedChatData.firstName ? `${selectedChatData.firstName} ${selectedChatData.lastName}` : selectedChatData.email}
-                      </div>
-                      </div>
-                  )
-                  :
-                  ( <div className="flex gap-3 items-center justify-center">
-                      <div className="w-12 h-12 relative">
-                        <div className="flex bg-[#ffffff22] text-lg h-12 w-12 items-center justify-center rounded-full">
-                          #
-                        </div>
-                      </div>
-                      <div>{selectedChatData.name}</div>
-                      </div>
-                  )
-            }
-        <div className="flex items-center justify-center gap-5">
-          <button
-              className="text-neutral-500 focus:border-none focus:outline-none focus:text-white duration-300 transition-all"
-              onClick={closeChat}
-          >
-            <RiCloseFill className="text-3xl"/>
-          </button>
-        </div>
+    <header className="flex shrink-0 items-center gap-2 border-b bg-card px-3 pb-3 pt-[max(.75rem,env(safe-area-inset-top))] sm:gap-3 sm:px-5 md:px-7">
+      <button type="button" className="zen-icon md:hidden" onClick={closeChat} aria-label={t('chat.back')}>
+        <ArrowLeft size={20} aria-hidden="true" />
+      </button>
+      {isChannel ? (
+        <span className="grid size-11 shrink-0 place-items-center rounded-full bg-selection text-link">
+          <Hash size={19} aria-hidden="true" />
+        </span>
+      ) : (
+        <PersonAvatar person={chat} className="size-11 border" />
+      )}
+      <div className="min-w-0 flex-1">
+        <h1 id="conversation-title" tabIndex={-1} className="truncate rounded text-base font-semibold tracking-tight sm:text-lg">{title}</h1>
+        <p className="truncate text-xs text-muted-foreground">{t(isChannel ? 'chat.channel' : 'chat.direct')}</p>
       </div>
-    </div>
+      <div className="md:hidden"><ProfileInfo /></div>
+      <button type="button" className="zen-icon hidden md:inline-flex" onClick={closeChat} aria-label={t('chat.close')} title={t('chat.close')}>
+        <X size={19} aria-hidden="true" />
+      </button>
+    </header>
   );
-};
-
-export default ChatHeader;
+}

@@ -1,14 +1,17 @@
 import { useTheme } from "next-themes"
 import { Toaster as Sonner } from "sonner"
+import { useI18n } from '@/lib/i18n.jsx'
 
 const Toaster = ({
   ...props
 }) => {
-  const { theme = "system" } = useTheme()
+  const { resolvedTheme } = useTheme()
+  const { t } = useI18n()
 
   return (
     (<Sonner
-      theme={theme}
+      theme={resolvedTheme}
+      containerAriaLabel={t('common.notifications')}
       className="toaster group"
       toastOptions={{
         classNames: {
