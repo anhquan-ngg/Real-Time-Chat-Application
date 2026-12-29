@@ -101,6 +101,8 @@ export const deleteChannel = async (req, res, next) => {
 
         await Message.deleteMany({ _id: { $in: channel.messages } });
         await Channel.deleteOne({_id: channelId});
+        try { await req.app.locals.endChannelCall?.(channelId); }
+        catch { console.warn('Deleted channel call cleanup pending'); }
         return res.status(200).send("Delete channel successfully");
     } catch(error){
         console.log({error});

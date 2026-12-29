@@ -37,8 +37,8 @@ A full-stack, real-time chat application built with the MERN stack (MongoDB, Exp
 ## Getting Started
 
 ### Prerequisites
-- Node.js (v16 or higher)
-- MongoDB instance (local or Atlas)
+- Node.js 22 recommended
+- MongoDB instance (local or Atlas); video calling requires a replica set
 
 ### Installation
 
@@ -82,6 +82,10 @@ A full-stack, real-time chat application built with the MERN stack (MongoDB, Exp
 
 4. **Access the Application:**
    Open your browser and navigate to `http://localhost:5173`.
+
+## Video calls
+
+For direct and channel video calls, see the [local setup, API contract, and $0 pilot deployment guide](docs/video-calls.md). Calling is disabled until configured.
 
 ## Folder Structure
 

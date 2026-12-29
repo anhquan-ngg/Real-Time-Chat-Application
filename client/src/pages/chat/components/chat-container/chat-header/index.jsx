@@ -1,6 +1,7 @@
 import { ArrowLeft, Hash, X } from 'lucide-react';
 import { useAppStore } from '@/store';
 import { useI18n } from '@/lib/i18n.jsx';
+import { ConversationCallButton } from '@/components/call/CallSurface.jsx';
 import PersonAvatar from '../../contacts-container/components/person-avatar.jsx';
 import ProfileInfo from '../../contacts-container/components/profile-info';
 
@@ -26,6 +27,7 @@ export default function ChatHeader() {
         <h1 id="conversation-title" tabIndex={-1} className="truncate rounded text-base font-semibold tracking-tight sm:text-lg">{title}</h1>
         <p className="truncate text-xs text-muted-foreground">{t(isChannel ? 'chat.channel' : 'chat.direct')}</p>
       </div>
+      <ConversationCallButton title={title} />
       <div className="md:hidden"><ProfileInfo /></div>
       <button type="button" className="zen-icon hidden md:inline-flex" onClick={closeChat} aria-label={t('chat.close')} title={t('chat.close')}>
         <X size={19} aria-hidden="true" />
