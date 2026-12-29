@@ -5,11 +5,15 @@ import {unlinkSync, existsSync} from "fs";
 import {rename, unlink} from "node:fs/promises";
 import {randomUUID} from "node:crypto";
 import {extname} from "node:path";
+import {disconnectSession} from '../socket.js';
+import {verifySession} from '../middlewares/AuthMiddleware.js';
+
+const sessionCookie = { httpOnly: true, secure: true, sameSite: 'none', path: '/' };
 
 const maxAge = 3 * 24 * 60 * 60 * 1000;
 
 const createToken = (email, userId) => {
-    return jwt.sign({email, userId}, process.env.JWT_KEY, {expiresIn: maxAge});
+    return jwt.sign({email, userId}, process.env.JWT_KEY, {expiresIn: maxAge / 1000, jwtid: randomUUID()});
 }
 
 export const signup = async (req, res, next) => {
@@ -23,8 +27,7 @@ export const signup = async (req, res, next) => {
         await user.save();
         res.cookie("jwt", createToken(email, user.id),{
             maxAge,
-            secure: true,
-            sameSite: "none",
+            ...sessionCookie,
         });
         return res.status(201).json({
             user: {
@@ -56,8 +59,7 @@ export const login = async (req, res, next) => {
 
         res.cookie("jwt", createToken(email, user.id), {
             maxAge,
-            secure: true,
-            sameSite: "none",
+            ...sessionCookie,
         });
         return res.json({
             user: {
@@ -197,7 +199,13 @@ export const removeProfileImage = async (req, res, next) => {
 
 export const logout = async (req, res, next) => {
     try {
-        res.cookie("jwt","", {maxAge:1, secure:true, sameSite:"None"})
+        let session;
+        try { session = verifySession(req.cookies?.jwt); } catch { /* Cookie can already be expired. */ }
+        if (session && disconnectSession(req.cookies.jwt)) {
+            try { await req.app.locals.endLoginCall?.(session.userId, session.key); }
+            catch { console.warn('Logged-out call cleanup pending'); }
+        }
+        res.clearCookie('jwt', sessionCookie);
 
         return res.status(200).send("Logout successfully");
     } catch (error) {

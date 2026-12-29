@@ -1,10 +1,12 @@
 import { sidebarTranslations } from '@/pages/chat/components/contacts-container/translations.js';
+import { callMessages } from '@/components/call/translations.js';
 
 const sidebarMessages = Object.fromEntries(Object.entries(sidebarTranslations.en).map(([key, en]) => [key, [en, sidebarTranslations.vi[key]]]));
 
 // UI copy only. Keep user-supplied names, messages, and filenames as-is.
 export const messages = {
   ...sidebarMessages,
+  ...callMessages,
   'common.close': ['Close', 'Đóng'],
   'common.cancel': ['Cancel', 'Hủy'],
   'common.retry': ['Try again', 'Thử lại'],
